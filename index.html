@@ -1,0 +1,2357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>So You Want to Be President? — Presidential Decision Simulator</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    background: linear-gradient(135deg, #1a2744 0%, #2c4170 50%, #1a2744 100%);
+    min-height: 100vh;
+    color: #2a2a2a;
+    padding: 20px;
+    line-height: 1.6;
+  }
+  
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    background: #faf6ef;
+    border-radius: 8px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    overflow: hidden;
+    position: relative;
+  }
+  
+  .container::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 6px;
+    background: linear-gradient(90deg, #b83a3a 0%, #f5f5f5 50%, #2e5c8a 100%);
+    z-index: 10;
+  }
+  
+  /* INTRO SCREEN */
+  .intro {
+    padding: 60px 50px;
+    text-align: center;
+  }
+  
+  .seal {
+    width: 110px;
+    height: 110px;
+    margin: 0 auto 25px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #2e5c8a 0%, #1a3a5c 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #f5d061;
+    font-size: 56px;
+    border: 5px solid #f5d061;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+  }
+  
+  h1 {
+    font-size: 38px;
+    color: #1a3a5c;
+    margin-bottom: 10px;
+    font-weight: bold;
+    letter-spacing: 1px;
+  }
+  
+  .subtitle {
+    font-size: 18px;
+    color: #b83a3a;
+    font-style: italic;
+    margin-bottom: 35px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  
+  .briefing {
+    background: #fff;
+    border-left: 5px solid #b83a3a;
+    padding: 25px 30px;
+    margin: 25px 0;
+    text-align: left;
+    border-radius: 4px;
+  }
+  
+  .briefing h2 {
+    color: #1a3a5c;
+    font-size: 22px;
+    margin-bottom: 12px;
+  }
+  
+  .briefing p {
+    font-size: 15px;
+    color: #444;
+    margin-bottom: 12px;
+  }
+  
+  .briefing p:last-child { margin-bottom: 0; }
+  
+  .difficulty-select {
+    background: #fff;
+    border: 2px solid #c9b88c;
+    border-radius: 6px;
+    padding: 20px;
+    margin: 20px 0;
+    text-align: left;
+  }
+  
+  .difficulty-select h3 {
+    color: #1a3a5c;
+    margin-bottom: 12px;
+    font-size: 16px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+  }
+  
+  .diff-options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  
+  .diff-btn {
+    background: #f4eedd;
+    color: #1a3a5c;
+    border: 2px solid #c9b88c;
+    padding: 12px;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: 4px;
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: bold;
+    transition: all 0.2s;
+  }
+  
+  .diff-btn.active {
+    background: #1a3a5c;
+    color: #f5d061;
+    border-color: #1a3a5c;
+  }
+  
+  .diff-btn:hover:not(.active) {
+    background: #e8dfc4;
+  }
+  
+  .diff-btn .desc {
+    display: block;
+    font-size: 11px;
+    font-weight: normal;
+    font-style: italic;
+    margin-top: 4px;
+    opacity: 0.85;
+  }
+  
+  .name-input {
+    margin: 25px 0 15px;
+  }
+  
+  .name-input label {
+    display: block;
+    font-size: 15px;
+    color: #1a3a5c;
+    margin-bottom: 8px;
+    font-weight: bold;
+  }
+  
+  .name-input input {
+    width: 100%;
+    max-width: 400px;
+    padding: 12px 16px;
+    font-size: 16px;
+    border: 2px solid #c9b88c;
+    border-radius: 4px;
+    font-family: inherit;
+    background: #fff;
+  }
+  
+  .name-input input:focus {
+    outline: none;
+    border-color: #2e5c8a;
+  }
+  
+  button {
+    background: #b83a3a;
+    color: #fff;
+    border: none;
+    padding: 16px 40px;
+    font-size: 17px;
+    font-family: inherit;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 12px rgba(184,58,58,0.3);
+    margin-top: 20px;
+  }
+  
+  button:hover {
+    background: #9a2e2e;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(184,58,58,0.4);
+  }
+  
+  button:disabled {
+    background: #999;
+    cursor: not-allowed;
+    transform: none;
+  }
+  
+  /* GAME SCREEN */
+  .game-screen {
+    display: none;
+    padding: 25px 30px 40px;
+  }
+  
+  .game-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 18px;
+    margin-bottom: 20px;
+    border-bottom: 2px solid #d4c5a0;
+  }
+  
+  .pres-name {
+    font-size: 14px;
+    color: #1a3a5c;
+    font-weight: bold;
+  }
+  
+  .pres-name .label {
+    color: #888;
+    font-weight: normal;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 1px;
+    display: block;
+  }
+  
+  .scenario-counter {
+    background: #1a3a5c;
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 1px;
+  }
+  
+  /* STATS DASHBOARD */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+  
+  .stat {
+    background: #fff;
+    padding: 12px 10px;
+    border-radius: 6px;
+    border: 1px solid #d4c5a0;
+    text-align: center;
+  }
+  
+  .stat-label {
+    font-size: 10px;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    margin-bottom: 4px;
+    font-weight: bold;
+  }
+  
+  .stat-bar-container {
+    width: 100%;
+    height: 14px;
+    background: #ede2cc;
+    border-radius: 7px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  
+  .stat-bar {
+    height: 100%;
+    transition: width 0.6s ease, background 0.6s ease;
+    border-radius: 7px;
+  }
+  
+  .stat-value {
+    font-size: 18px;
+    font-weight: bold;
+    color: #1a3a5c;
+  }
+  
+  .stat-trend {
+    font-size: 11px;
+    margin-top: 2px;
+    color: #999;
+  }
+  
+  .stat-approval .stat-bar { background: linear-gradient(90deg, #2e7a3e, #5fb874); }
+  .stat-legislative .stat-bar { background: linear-gradient(90deg, #2e5c8a, #5b8fc7); }
+  .stat-legacy .stat-bar { background: linear-gradient(90deg, #8a5a1a, #d4a042); }
+  .stat-capital .stat-bar { background: linear-gradient(90deg, #6b2c5a, #b85a9d); }
+  
+  /* SCENARIO */
+  .scenario-badge {
+    display: inline-block;
+    padding: 5px 12px;
+    background: #b83a3a;
+    color: #fff;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border-radius: 3px;
+    margin-bottom: 12px;
+    font-weight: bold;
+  }
+  
+  .scenario-title {
+    font-size: 26px;
+    color: #1a3a5c;
+    margin-bottom: 15px;
+    font-weight: bold;
+  }
+  
+  .scenario-text {
+    background: #fff;
+    padding: 20px 24px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+    border-left: 4px solid #c9b88c;
+    font-size: 15px;
+    color: #333;
+  }
+  
+  .scenario-text strong {
+    color: #1a3a5c;
+  }
+  
+  /* INTELLIGENCE BRIEFING - charts and data */
+  .briefing-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-bottom: 20px;
+  }
+  
+  .briefing-card {
+    background: #fff;
+    border-radius: 6px;
+    padding: 16px 18px;
+    border: 1px solid #d4c5a0;
+  }
+  
+  .briefing-card h4 {
+    font-size: 12px;
+    color: #b83a3a;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 12px;
+    font-weight: bold;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #eee;
+  }
+  
+  .chart-container {
+    position: relative;
+    height: 160px;
+    margin-bottom: 8px;
+  }
+  
+  .chart-caption {
+    font-size: 11px;
+    color: #888;
+    font-style: italic;
+    text-align: center;
+    margin-top: 4px;
+  }
+  
+  /* CONGRESS BREAKDOWN */
+  .congress-row {
+    margin-bottom: 12px;
+  }
+  
+  .congress-row:last-child { margin-bottom: 0; }
+  
+  .congress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #555;
+    margin-bottom: 4px;
+    font-weight: bold;
+  }
+  
+  .congress-bar {
+    height: 22px;
+    background: #f0f0f0;
+    border-radius: 3px;
+    overflow: hidden;
+    display: flex;
+    position: relative;
+  }
+  
+  .cb-support, .cb-oppose, .cb-undecided {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 11px;
+    font-weight: bold;
+  }
+  
+  .cb-support { background: #2e7a3e; }
+  .cb-oppose { background: #b83a3a; }
+  .cb-undecided { background: #999; }
+  
+  .cb-threshold {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 2px;
+    background: #f5d061;
+    box-shadow: 0 0 4px rgba(245,208,97,0.6);
+  }
+  
+  .cb-threshold::after {
+    content: "60%";
+    position: absolute;
+    top: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    color: #8a5a1a;
+    font-weight: bold;
+    background: #faf6ef;
+    padding: 0 3px;
+  }
+  
+  /* TOOLS PANEL */
+  .tools-panel {
+    background: #1a3a5c;
+    color: #fff;
+    border-radius: 6px;
+    padding: 16px 18px;
+    margin-bottom: 20px;
+  }
+  
+  .tools-panel h4 {
+    font-size: 12px;
+    color: #f5d061;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 12px;
+    font-weight: bold;
+  }
+  
+  .tools-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  
+  .tool-col h5 {
+    font-size: 12px;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(255,255,255,0.2);
+  }
+  
+  .tool-col.available h5 { color: #5fb874; }
+  .tool-col.unavailable h5 { color: #f08a8a; }
+  
+  .tool-list {
+    list-style: none;
+    font-size: 13px;
+  }
+  
+  .tool-list li {
+    padding: 3px 0;
+    color: #d4c5a0;
+  }
+  
+  .tool-list li::before {
+    margin-right: 6px;
+    font-weight: bold;
+  }
+  
+  .available .tool-list li::before {
+    content: "✓";
+    color: #5fb874;
+  }
+  
+  .unavailable .tool-list li::before {
+    content: "✗";
+    color: #f08a8a;
+  }
+  
+  /* CONSTITUTIONAL ANALYSIS */
+  .constitutional-box {
+    background: #fff8e8;
+    border: 1px solid #d4a042;
+    border-radius: 6px;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    font-size: 13px;
+  }
+  
+  .constitutional-box h4 {
+    font-size: 12px;
+    color: #8a5a1a;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 8px;
+    font-weight: bold;
+  }
+  
+  .constitutional-box p {
+    color: #555;
+    line-height: 1.6;
+  }
+  
+  .constitutional-box .article {
+    background: #d4a042;
+    color: #fff;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: bold;
+    margin-right: 6px;
+  }
+  
+  .question-prompt {
+    font-size: 17px;
+    color: #1a3a5c;
+    margin: 20px 0 12px;
+    font-weight: bold;
+    font-style: italic;
+  }
+  
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  
+  .option {
+    background: #fff;
+    border: 2px solid #d4c5a0;
+    padding: 14px 18px;
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    font-size: 14px;
+    color: #333;
+    transition: all 0.2s;
+    line-height: 1.5;
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: normal;
+    box-shadow: none;
+    position: relative;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  
+  .option:hover {
+    border-color: #2e5c8a;
+    background: #f0f7ff;
+    transform: translateX(4px);
+    box-shadow: 0 2px 8px rgba(46,92,138,0.15);
+  }
+  
+  .option .opt-letter {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    background: #1a3a5c;
+    color: #fff;
+    border-radius: 50%;
+    text-align: center;
+    line-height: 28px;
+    font-weight: bold;
+    font-size: 13px;
+  }
+  
+  .opt-content { flex: 1; }
+  
+  .opt-cost {
+    display: inline-block;
+    background: #f0e6cf;
+    color: #8a5a1a;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: bold;
+    margin-top: 6px;
+  }
+  
+  .opt-cost.high { background: #f5d8d8; color: #b83a3a; }
+  .opt-cost.low { background: #d8f0d8; color: #2e7a3e; }
+  
+  /* OUTCOME SCREEN */
+  .outcome {
+    display: none;
+    padding: 25px 30px;
+  }
+  
+  .outcome-box {
+    background: #fff;
+    border-radius: 8px;
+    padding: 25px 28px;
+    border-top: 6px solid #2e5c8a;
+    margin-bottom: 18px;
+  }
+  
+  .outcome-box.good { border-top-color: #2e7a3e; }
+  .outcome-box.mixed { border-top-color: #d4a042; }
+  .outcome-box.bad { border-top-color: #b83a3a; }
+  
+  .outcome-label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+    font-weight: bold;
+  }
+  
+  .outcome-box.good .outcome-label { color: #2e7a3e; }
+  .outcome-box.mixed .outcome-label { color: #d4a042; }
+  .outcome-box.bad .outcome-label { color: #b83a3a; }
+  
+  .outcome-title {
+    font-size: 22px;
+    color: #1a3a5c;
+    margin-bottom: 15px;
+    font-weight: bold;
+  }
+  
+  .outcome-text {
+    font-size: 15px;
+    color: #333;
+    margin-bottom: 18px;
+  }
+  
+  .outcome-reactions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 15px;
+    margin-bottom: 15px;
+  }
+  
+  .reaction {
+    padding: 12px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    border-left: 3px solid;
+  }
+  
+  .reaction.congress { background: #f0f4fa; border-color: #2e5c8a; }
+  .reaction.public { background: #f4f0fa; border-color: #6b2c5a; }
+  .reaction.media { background: #faf0e8; border-color: #d4a042; }
+  .reaction.legal { background: #fdf2f2; border-color: #b83a3a; }
+  
+  .reaction strong {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  
+  .reaction.congress strong { color: #2e5c8a; }
+  .reaction.public strong { color: #6b2c5a; }
+  .reaction.media strong { color: #d4a042; }
+  .reaction.legal strong { color: #b83a3a; }
+  
+  .stat-changes {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid #eee;
+  }
+  
+  .stat-change {
+    text-align: center;
+    padding: 10px;
+    background: #f9f5ed;
+    border-radius: 6px;
+  }
+  
+  .stat-change .label {
+    font-size: 10px;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: bold;
+  }
+  
+  .stat-change .change {
+    font-size: 20px;
+    font-weight: bold;
+    margin: 4px 0;
+  }
+  
+  .change.positive { color: #2e7a3e; }
+  .change.negative { color: #b83a3a; }
+  .change.neutral { color: #888; }
+  
+  /* APPROVAL TIMELINE */
+  .timeline-container {
+    background: #fff;
+    padding: 18px;
+    border-radius: 6px;
+    margin-bottom: 18px;
+    border: 1px solid #d4c5a0;
+  }
+  
+  .timeline-container h4 {
+    font-size: 12px;
+    color: #b83a3a;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 12px;
+    font-weight: bold;
+  }
+  
+  .timeline-chart {
+    position: relative;
+    height: 180px;
+  }
+  
+  /* FINAL REPORT */
+  .final-report { display: none; padding: 35px 40px; }
+  
+  .final-title {
+    text-align: center;
+    color: #1a3a5c;
+    font-size: 32px;
+    margin-bottom: 8px;
+  }
+  
+  .final-rank {
+    text-align: center;
+    font-size: 15px;
+    color: #b83a3a;
+    margin-bottom: 25px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-weight: bold;
+  }
+  
+  .final-grade {
+    text-align: center;
+    background: #1a3a5c;
+    color: #fff;
+    padding: 30px;
+    border-radius: 8px;
+    margin-bottom: 25px;
+  }
+  
+  .final-grade .grade {
+    font-size: 96px;
+    font-weight: bold;
+    color: #f5d061;
+    line-height: 1;
+    margin-bottom: 10px;
+  }
+  
+  .final-grade .grade-label {
+    font-size: 22px;
+    margin-bottom: 8px;
+  }
+  
+  .final-grade .grade-desc {
+    font-size: 14px;
+    color: #d4c5a0;
+    font-style: italic;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+  
+  .final-charts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-bottom: 25px;
+  }
+  
+  .final-chart-box {
+    background: #fff;
+    padding: 18px;
+    border-radius: 6px;
+    border: 1px solid #d4c5a0;
+  }
+  
+  .final-chart-box h4 {
+    font-size: 13px;
+    color: #1a3a5c;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 12px;
+    font-weight: bold;
+    text-align: center;
+  }
+  
+  .final-chart {
+    position: relative;
+    height: 220px;
+  }
+  
+  .final-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 25px;
+  }
+  
+  .final-stat {
+    background: #fff;
+    padding: 18px 10px;
+    border-radius: 6px;
+    text-align: center;
+    border: 2px solid #d4c5a0;
+  }
+  
+  .final-stat .num {
+    font-size: 30px;
+    font-weight: bold;
+    color: #1a3a5c;
+    margin-bottom: 4px;
+  }
+  
+  .final-stat .lbl {
+    font-size: 10px;
+    text-transform: uppercase;
+    color: #888;
+    letter-spacing: 1px;
+    font-weight: bold;
+  }
+  
+  /* REFLECTION */
+  .reflection {
+    background: #fff;
+    padding: 25px 30px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    border-left: 5px solid #b83a3a;
+  }
+  
+  .reflection h3 {
+    color: #1a3a5c;
+    margin-bottom: 15px;
+    font-size: 22px;
+  }
+  
+  .reflection-q {
+    margin-bottom: 20px;
+  }
+  
+  .reflection-q label {
+    display: block;
+    color: #1a3a5c;
+    font-weight: bold;
+    margin-bottom: 8px;
+    font-size: 14px;
+  }
+  
+  .reflection-q textarea {
+    width: 100%;
+    min-height: 70px;
+    padding: 10px 14px;
+    border: 1.5px solid #c9b88c;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 14px;
+    resize: vertical;
+    line-height: 1.5;
+  }
+  
+  .reflection-q textarea:focus {
+    outline: none;
+    border-color: #2e5c8a;
+  }
+  
+  .submit-section {
+    text-align: center;
+    margin-top: 25px;
+  }
+  
+  .summary-output {
+    display: none;
+    background: #1a3a5c;
+    color: #fff;
+    padding: 25px;
+    border-radius: 8px;
+    margin-top: 25px;
+  }
+  
+  .summary-output h3 {
+    color: #f5d061;
+    margin-bottom: 15px;
+    font-size: 18px;
+  }
+  
+  .summary-output pre {
+    background: rgba(255,255,255,0.1);
+    padding: 18px;
+    border-radius: 6px;
+    color: #fff;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    max-height: 400px;
+    overflow-y: auto;
+  }
+  
+  .copy-btn {
+    background: #f5d061;
+    color: #1a3a5c;
+    margin-top: 15px;
+    padding: 12px 30px;
+    font-size: 14px;
+  }
+  
+  .copy-btn:hover {
+    background: #e0b540;
+  }
+  
+  .next-btn-container {
+    text-align: center;
+    margin-top: 20px;
+  }
+  
+  @media (max-width: 900px) {
+    body { padding: 10px; }
+    .intro { padding: 35px 25px; }
+    .game-screen, .outcome, .final-report { padding: 20px 22px; }
+    h1 { font-size: 26px; }
+    .scenario-title { font-size: 20px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .stat-changes { grid-template-columns: repeat(2, 1fr); }
+    .briefing-grid, .tools-grid, .outcome-reactions, .final-charts, .final-stats, .diff-options { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- INTRO SCREEN -->
+  <div class="intro" id="introScreen">
+    <div class="seal">★</div>
+    <h1>So You Want to Be President?</h1>
+    <div class="subtitle">A Presidential Decision Simulator</div>
+    
+    <div class="briefing">
+      <h2>Your Mission, Mr./Madam President:</h2>
+      <p>You've just been inaugurated. Over the next 7 critical decisions, you'll face the same challenges every president faces — using the powers of the office to lead the country through real situations.</p>
+      <p>Before each decision, you'll receive a full <strong>intelligence briefing</strong>: current polling, congressional whip counts, constitutional analysis, and a clear list of what tools you have (and don't have) available.</p>
+      <p>Your four metrics — <strong>Approval Rating</strong>, <strong>Legislative Success</strong>, <strong>Legacy Score</strong>, and <strong>Political Capital</strong> — will rise and fall with every choice. There are no perfectly "right" answers. Real presidents balance competing interests, manage limited political capital, and live with the consequences. Good luck.</p>
+    </div>
+    
+    <div class="difficulty-select">
+      <h3>Choose Your Starting Conditions</h3>
+      <div class="diff-options">
+        <button class="diff-btn active" data-diff="easy" onclick="setDifficulty('easy')">
+          Landslide Victory
+          <span class="desc">Strong majority in Congress, 65% approval, friendly Court</span>
+        </button>
+        <button class="diff-btn" data-diff="medium" onclick="setDifficulty('medium')">
+          Narrow Win
+          <span class="desc">Split Congress, 50% approval, balanced Court</span>
+        </button>
+        <button class="diff-btn" data-diff="hard" onclick="setDifficulty('hard')">
+          Hostile Conditions
+          <span class="desc">Opposition controls Congress, 40% approval, unfriendly Court</span>
+        </button>
+      </div>
+    </div>
+    
+    <div class="name-input">
+      <label for="presName">Enter your last name (this will be your presidential title):</label>
+      <input type="text" id="presName" maxlength="25" placeholder="e.g., Washington" autocomplete="off">
+    </div>
+    
+    <button onclick="startGame()">Take the Oath of Office →</button>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="game-screen" id="gameScreen">
+    <div class="game-header">
+      <div class="pres-name">
+        <span class="label">PRESIDENT</span>
+        <span id="displayName">—</span>
+      </div>
+      <div class="scenario-counter" id="scenarioCounter">SCENARIO 1 OF 7</div>
+    </div>
+    
+    <div class="stats">
+      <div class="stat stat-approval">
+        <div class="stat-label">Approval Rating</div>
+        <div class="stat-value" id="approvalVal">50%</div>
+        <div class="stat-trend" id="approvalTrend">—</div>
+        <div class="stat-bar-container"><div class="stat-bar" id="approvalBar" style="width: 50%;"></div></div>
+      </div>
+      <div class="stat stat-legislative">
+        <div class="stat-label">Legislative Success</div>
+        <div class="stat-value" id="legislativeVal">50%</div>
+        <div class="stat-trend" id="legislativeTrend">—</div>
+        <div class="stat-bar-container"><div class="stat-bar" id="legislativeBar" style="width: 50%;"></div></div>
+      </div>
+      <div class="stat stat-legacy">
+        <div class="stat-label">Legacy Score</div>
+        <div class="stat-value" id="legacyVal">50%</div>
+        <div class="stat-trend" id="legacyTrend">—</div>
+        <div class="stat-bar-container"><div class="stat-bar" id="legacyBar" style="width: 50%;"></div></div>
+      </div>
+      <div class="stat stat-capital">
+        <div class="stat-label">Political Capital</div>
+        <div class="stat-value" id="capitalVal">50</div>
+        <div class="stat-trend" id="capitalTrend">—</div>
+        <div class="stat-bar-container"><div class="stat-bar" id="capitalBar" style="width: 50%;"></div></div>
+      </div>
+    </div>
+    
+    <div class="scenario-badge" id="scenarioBadge">CRISIS</div>
+    <div class="scenario-title" id="scenarioTitle">Scenario Title</div>
+    <div class="scenario-text" id="scenarioText">Scenario description...</div>
+    
+    <!-- INTELLIGENCE BRIEFING - DATA -->
+    <div class="briefing-grid">
+      <div class="briefing-card">
+        <h4>📊 Public Opinion Poll</h4>
+        <div class="chart-container"><canvas id="publicChart"></canvas></div>
+        <div class="chart-caption" id="publicCaption">Latest Gallup poll, n=1,200 adults</div>
+      </div>
+      <div class="briefing-card">
+        <h4>🏛️ Congressional Whip Count</h4>
+        <div id="congressBreakdown"></div>
+      </div>
+    </div>
+    
+    <!-- TOOLS PANEL -->
+    <div class="tools-panel">
+      <h4>⚖ Tools at Your Disposal</h4>
+      <div class="tools-grid">
+        <div class="tool-col available">
+          <h5>WHAT YOU CAN DO</h5>
+          <ul class="tool-list" id="toolsAvailable"></ul>
+        </div>
+        <div class="tool-col unavailable">
+          <h5>WHAT YOU CANNOT DO ALONE</h5>
+          <ul class="tool-list" id="toolsUnavailable"></ul>
+        </div>
+      </div>
+    </div>
+    
+    <!-- CONSTITUTIONAL ANALYSIS -->
+    <div class="constitutional-box">
+      <h4>📜 Constitutional Analysis</h4>
+      <p id="constitutionalText"></p>
+    </div>
+    
+    <div class="question-prompt" id="questionPrompt">What do you do?</div>
+    <div class="options" id="optionsContainer"></div>
+  </div>
+
+  <!-- OUTCOME SCREEN -->
+  <div class="outcome" id="outcomeScreen">
+    <div class="outcome-box" id="outcomeBox">
+      <div class="outcome-label" id="outcomeLabel">OUTCOME</div>
+      <div class="outcome-title" id="outcomeTitle">What happened...</div>
+      <div class="outcome-text" id="outcomeText">Details about what happened.</div>
+      
+      <div class="outcome-reactions" id="outcomeReactions"></div>
+      
+      <div class="stat-changes" id="statChanges"></div>
+    </div>
+    
+    <div class="timeline-container">
+      <h4>📈 Your Presidency So Far</h4>
+      <div class="timeline-chart"><canvas id="timelineChart"></canvas></div>
+    </div>
+    
+    <div class="next-btn-container">
+      <button onclick="nextScenario()" id="nextBtn">Continue to Next Decision →</button>
+    </div>
+  </div>
+
+  <!-- FINAL REPORT -->
+  <div class="final-report" id="finalReport">
+    <div class="final-title">Presidential Legacy Report</div>
+    <div class="final-rank" id="finalRank">President of the United States</div>
+    
+    <div class="final-grade">
+      <div class="grade" id="finalGradeLetter">B</div>
+      <div class="grade-label" id="finalGradeTitle">A Mixed Legacy</div>
+      <div class="grade-desc" id="finalGradeDesc">A presidency with both achievements and missed opportunities.</div>
+    </div>
+    
+    <div class="final-stats">
+      <div class="final-stat"><div class="num" id="finalApproval">50%</div><div class="lbl">Final Approval</div></div>
+      <div class="final-stat"><div class="num" id="finalLegislative">50%</div><div class="lbl">Legislative Success</div></div>
+      <div class="final-stat"><div class="num" id="finalLegacy">50%</div><div class="lbl">Legacy Score</div></div>
+      <div class="final-stat"><div class="num" id="finalCapital">50</div><div class="lbl">Political Capital</div></div>
+    </div>
+    
+    <div class="final-charts">
+      <div class="final-chart-box">
+        <h4>Approval Over Your Term</h4>
+        <div class="final-chart"><canvas id="finalTimelineChart"></canvas></div>
+      </div>
+      <div class="final-chart-box">
+        <h4>Decision Quality Breakdown</h4>
+        <div class="final-chart"><canvas id="finalPieChart"></canvas></div>
+      </div>
+    </div>
+    
+    <div class="reflection">
+      <h3>Reflection — Required for Credit</h3>
+      <p style="margin-bottom: 20px; font-size: 14px; color: #666;">Now that you've played the role of president, think about what you learned. Answer each question in 2-4 sentences.</p>
+      
+      <div class="reflection-q">
+        <label>1. Which presidential power did you find most useful in this simulation, and why? Reference a specific scenario.</label>
+        <textarea id="q1" placeholder="Think about vetoes, executive orders, appointments, foreign policy, emergency powers..."></textarea>
+      </div>
+      
+      <div class="reflection-q">
+        <label>2. Describe a moment when you had to choose between what was politically popular and what you thought was right. What did you choose and what happened?</label>
+        <textarea id="q2" placeholder="Reference a specific scenario..."></textarea>
+      </div>
+      
+      <div class="reflection-q">
+        <label>3. Did the polling data or congressional whip counts ever change your decision? Explain how data and politics interact in real presidential decision-making.</label>
+        <textarea id="q3" placeholder="Think about whether you 'followed the polls' or made unpopular choices..."></textarea>
+      </div>
+      
+      <div class="reflection-q">
+        <label>4. In the simulation, Congress, the courts, or the public sometimes blocked or pushed back on your decisions. How did these checks on presidential power affect your strategy?</label>
+        <textarea id="q4" placeholder="Think about checks and balances..."></textarea>
+      </div>
+      
+      <div class="reflection-q">
+        <label>5. Based on this simulation, do you think the president has too much power, not enough power, or about the right amount? Use specific evidence from your decisions to support your answer.</label>
+        <textarea id="q5" placeholder="Use specific scenarios as evidence..."></textarea>
+      </div>
+      
+      <div class="reflection-q">
+        <label>6. If you could replay one decision, which would it be and what would you do differently? Why?</label>
+        <textarea id="q6" placeholder="Be specific about the scenario and your reasoning..."></textarea>
+      </div>
+    </div>
+    
+    <div class="submit-section">
+      <button onclick="generateSummary()">Generate Submission Report →</button>
+    </div>
+    
+    <div class="summary-output" id="summaryOutput">
+      <h3>📋 Your Submission — Copy this entire box and paste it into Canvas:</h3>
+      <pre id="summaryText"></pre>
+      <div style="text-align: center;">
+        <button class="copy-btn" onclick="copySummary()">Copy to Clipboard</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ===== GAME DATA - 7 SCENARIOS =====
+const scenarios = [
+  {
+    badge: "DAY ONE",
+    title: "Building Your Cabinet",
+    text: "Your first major task as president is selecting your <strong>Cabinet</strong> — the 15 department heads who advise you and run federal agencies. The Senate must confirm each pick. Your party expects loyalty. The country wants competence. The opposition is watching to see if you'll govern from the center or play to your base.",
+    publicOpinion: {
+      labels: ["Want Experts", "Want Loyalists", "Want Bipartisan", "No Opinion"],
+      values: [42, 18, 28, 12],
+      caption: "What Americans want in Cabinet picks (Pew, n=1,500)"
+    },
+    congress: [
+      { chamber: "Senate (need 51 to confirm)", support: 52, oppose: 40, undecided: 8 },
+      { chamber: "House (no confirmation vote)", support: 48, oppose: 47, undecided: 5 }
+    ],
+    tools: {
+      available: [
+        "Nominate anyone to Cabinet positions",
+        "Withdraw nominees if they face opposition",
+        "Use recess appointments (temporary, no Senate vote)",
+        "Issue waivers for some conflict-of-interest rules"
+      ],
+      unavailable: [
+        "Bypass Senate confirmation entirely",
+        "Force Senate to vote on a timeline",
+        "Appoint without FBI background checks",
+        "Reorganize departments without Congress"
+      ]
+    },
+    constitutional: "<span class='article'>ART II § 2</span>The President 'shall nominate, and by and with the Advice and Consent of the Senate, shall appoint' Cabinet officers. The Senate's role is a check — they cannot force you to pick someone, but they can refuse to confirm.",
+    prompt: "How do you approach building your Cabinet?",
+    options: [
+      {
+        text: "Nominate experienced experts and career officials, even some politically moderate. Prioritize qualifications over loyalty.",
+        label: "Statesman Approach",
+        cost: "MEDIUM political capital",
+        costClass: "",
+        type: "good",
+        outcome: "Senators from both parties confirm most picks within 60 days. Your administration starts strong with experienced leaders. Hardline supporters grumble that you're 'not rewarding the base.'",
+        reactions: {
+          congress: "Senate Majority Leader: 'A serious set of nominees. We can work with this.'",
+          public: "Polls show 58% approve of your Cabinet picks. Independents up 8 points.",
+          media: "Editorial boards praise the 'return to competence.'",
+          legal: "No constitutional issues. Confirmations proceed normally."
+        },
+        effects: { approval: 8, legislative: 12, legacy: 10, capital: 5 }
+      },
+      {
+        text: "Reward loyal political allies who supported your campaign. Loyalty matters most in a hostile Washington.",
+        label: "Loyalist Cabinet",
+        cost: "HIGH political capital",
+        costClass: "high",
+        type: "bad",
+        outcome: "Your base is energized, but several picks face brutal confirmation hearings. Two nominees withdraw after scandals emerge during vetting. News cycles dominate the early months.",
+        reactions: {
+          congress: "Opposition leader: 'These are unqualified loyalists, not public servants.'",
+          public: "Approval drops 6 points among independents. Base is enthusiastic.",
+          media: "Cable news runs daily segments on the withdrawals and scandals.",
+          legal: "One nominee faces ethics complaints; another's nomination is pulled."
+        },
+        effects: { approval: -8, legislative: -6, legacy: -10, capital: -15 }
+      },
+      {
+        text: "Balance the Cabinet: some loyal allies, some respected experts, one or two moderates from the other party.",
+        label: "Coalition Cabinet",
+        cost: "LOW political capital",
+        costClass: "low",
+        type: "mixed",
+        outcome: "Confirmations go smoothly. Some critics say your Cabinet lacks bold vision, but you've kept both party leaders and most senators onside. A solid, if uninspired, start.",
+        reactions: {
+          congress: "Both party leaders find members of their party to praise.",
+          public: "Approval steady. Independents see 'reasonable governance.'",
+          media: "Coverage is muted — no scandals, no controversies, no excitement.",
+          legal: "All confirmations clear standard ethics review."
+        },
+        effects: { approval: 4, legislative: 6, legacy: 2, capital: 3 }
+      },
+      {
+        text: "Use recess appointments to fill key positions immediately, bypassing the Senate confirmation process.",
+        label: "Hardball Move",
+        cost: "HIGH political capital",
+        costClass: "high",
+        type: "bad",
+        outcome: "Senators of both parties — including your own — denounce the move as an institutional power grab. The Supreme Court (in NLRB v. Noel Canning, 2014) has already limited recess appointments. Several are challenged in court.",
+        reactions: {
+          congress: "Senate leadership of BOTH parties condemn the action.",
+          public: "Most Americans don't understand the issue but cable news frames it as 'overreach.'",
+          media: "Editorials warn of 'creeping presidential power.'",
+          legal: "Multiple lawsuits filed. Courts likely to invalidate appointments."
+        },
+        effects: { approval: -10, legislative: -16, legacy: -12, capital: -20 }
+      }
+    ]
+  },
+  {
+    badge: "WEEK ONE",
+    title: "The 100-Day Promise",
+    text: "During your campaign, you promised sweeping action on a major policy — climate, immigration, healthcare, whatever your base cares about most. Congress hasn't passed it. Advisors say you can sign an <strong>Executive Order</strong> today and act without Congress. But similar orders have been struck down by federal courts as overreach. The opposition is already drafting lawsuits.",
+    publicOpinion: {
+      labels: ["Act Now", "Wait for Congress", "Drop the Promise", "Unsure"],
+      values: [38, 35, 15, 12],
+      caption: "Should the president act unilaterally? (Gallup, n=1,200)"
+    },
+    congress: [
+      { chamber: "House — pass standalone bill", support: 44, oppose: 52, undecided: 4 },
+      { chamber: "Senate — overcome filibuster (need 60)", support: 51, oppose: 47, undecided: 2 }
+    ],
+    tools: {
+      available: [
+        "Issue Executive Orders directing federal agencies",
+        "Use the bully pulpit — speeches, press conferences",
+        "Direct your party in Congress to introduce a bill",
+        "Make 'executive agreements' with allies"
+      ],
+      unavailable: [
+        "Pass laws — only Congress can",
+        "Spend money Congress hasn't appropriated",
+        "Override the filibuster",
+        "Force agencies to violate existing law"
+      ]
+    },
+    constitutional: "<span class='article'>ART II § 3</span>The President shall 'take Care that the Laws be faithfully executed.' Executive orders are constitutional IF they direct enforcement of existing laws. Courts strike them down when they create new law (e.g., Youngstown Sheet & Tube v. Sawyer, 1952).",
+    prompt: "How do you keep your campaign promise?",
+    options: [
+      {
+        text: "Sign a sweeping Executive Order on Day One. Voters elected you to act — defend it in court.",
+        label: "Bold But Risky",
+        cost: "HIGH political capital",
+        costClass: "high",
+        type: "mixed",
+        outcome: "Your base celebrates. Headlines show you 'taking action.' Within 60 days, two federal courts issue injunctions. The case will likely reach the Supreme Court. Significant political capital spent.",
+        reactions: {
+          congress: "Opposition demands hearings. Your party is divided on whether you went too far.",
+          public: "Base approval +12. Independents -7. Overall slight gain.",
+          media: "Split coverage: 'Bold action' vs 'unconstitutional overreach.'",
+          legal: "Two federal courts grant preliminary injunctions. Supreme Court likely to take case."
+        },
+        effects: { approval: 6, legislative: -8, legacy: -4, capital: -15 }
+      },
+      {
+        text: "Sign a narrower Executive Order that addresses the issue but stays clearly within existing law.",
+        label: "Strategic Choice",
+        cost: "LOW political capital",
+        costClass: "low",
+        type: "good",
+        outcome: "Critics call it 'too cautious,' but the order survives legal challenges. You demonstrate that you're keeping your promise while respecting constitutional limits. Congress takes notice and starts negotiating a broader bill.",
+        reactions: {
+          congress: "Moderates in both parties signal willingness to negotiate a real bill.",
+          public: "Modest +4 approval. Base mildly disappointed but not hostile.",
+          media: "Editorial boards praise the 'measured approach.'",
+          legal: "Order survives all legal challenges. Sets useful precedent."
+        },
+        effects: { approval: 4, legislative: 10, legacy: 12, capital: 0 }
+      },
+      {
+        text: "Hold off on executive orders. Push Congress hard through speeches, meetings, and the bully pulpit.",
+        label: "Constitutional Patience",
+        cost: "MEDIUM political capital",
+        costClass: "",
+        type: "mixed",
+        outcome: "You give powerful speeches, but Congress is gridlocked. Six months pass with no movement. Supporters grow frustrated. Critics applaud your respect for process. The issue stalls.",
+        reactions: {
+          congress: "Some grudging respect from institutionalists. But no actual bill.",
+          public: "Base approval -10. Independents +3. Net negative.",
+          media: "Mixed coverage. Late-night hosts mock the inaction.",
+          legal: "No constitutional issues. No legal action needed."
+        },
+        effects: { approval: -6, legislative: 4, legacy: 4, capital: -5 }
+      },
+      {
+        text: "Issue multiple smaller Executive Orders on different parts of the issue to show constant momentum.",
+        label: "Death by a Thousand Orders",
+        cost: "HIGH political capital",
+        costClass: "high",
+        type: "bad",
+        outcome: "The flurry of orders confuses the public and creates implementation chaos within federal agencies. Several are challenged in court. Cable news dubs it 'rule by executive order.' Your administration looks frantic, not strategic.",
+        reactions: {
+          congress: "Even allies criticize the lack of coordination.",
+          public: "Approval -8 across the board.",
+          media: "Cable news mocks the 'executive order avalanche.'",
+          legal: "Three different lawsuits filed in different circuits."
+        },
+        effects: { approval: -8, legislative: -12, legacy: -8, capital: -18 }
+      }
+    ]
+  },
+  {
+    badge: "MONTH THREE",
+    title: "Congress Sends You a Bill",
+    text: "Congress has passed a bipartisan infrastructure bill — but the other party tucked in a provision you fundamentally oppose. The bill funds bridges, roads, and schools your supporters want, but the controversial provision rolls back environmental protections you promised to defend. If you <strong>veto</strong>, Congress likely can't override (short of 2/3). If you sign, you break a campaign promise.",
+    publicOpinion: {
+      labels: ["Sign It", "Veto It", "Modify & Sign", "Don't Care"],
+      values: [34, 31, 22, 13],
+      caption: "How should the president handle this bill? (NYT/Siena, n=1,400)"
+    },
+    congress: [
+      { chamber: "House override (need 290 / 2/3)", support: 245, oppose: 175, undecided: 15, total: 435, target: 290 },
+      { chamber: "Senate override (need 67 / 2/3)", support: 58, oppose: 38, undecided: 4, total: 100, target: 67 }
+    ],
+    tools: {
+      available: [
+        "Sign the bill into law",
+        "Veto the entire bill",
+        "Pocket veto (let it die if Congress recesses)",
+        "Sign + issue a signing statement disagreeing with parts",
+        "Threaten future executive action on the environmental piece"
+      ],
+      unavailable: [
+        "Line-item veto (declared unconstitutional in Clinton v. New York, 1998)",
+        "Change the text of the bill before signing",
+        "Veto only specific provisions",
+        "Negotiate further once Congress has sent the final version"
+      ]
+    },
+    constitutional: "<span class='article'>ART I § 7</span>Every bill must be presented to the President. You have 10 days to sign or veto. The line-item veto was struck down in <em>Clinton v. New York</em> (1998) — you must accept or reject the entire bill. Congress can override with 2/3 in BOTH chambers.",
+    prompt: "What do you do with the bill?",
+    options: [
+      {
+        text: "Sign the bill. The infrastructure benefits outweigh the bad provision. Fix the environmental issue later via Executive Order.",
+        label: "Pragmatic Compromise",
+        cost: "MEDIUM political capital",
+        costClass: "",
+        type: "mixed",
+        outcome: "Roads get built. Schools get funded. Environmental groups feel betrayed and approval drops with younger voters. The 'fix it later' promise is mocked. You got the infrastructure, at a cost.",
+        reactions: {
+          congress: "Opposition celebrates. Your party is split — pragmatists praise, progressives furious.",
+          public: "Approval -4 overall. Younger voters -12. Older moderates +3.",
+          media: "Mixed coverage: 'Real wins for America' vs 'Broken promise.'",
+          legal: "Bill becomes law. Future Executive Order on environment likely faces challenges."
+        },
+        effects: { approval: -4, legislative: 8, legacy: -2, capital: -5 }
+      },
+      {
+        text: "Veto the bill. Force Congress to send a clean version without the environmental rollback.",
+        label: "Standing on Principle",
+        cost: "MEDIUM political capital",
+        costClass: "",
+        type: "good",
+        outcome: "Congress grumbles, but the public sees you standing firm. After two weeks of negotiation, a modified bill passes without the worst provision. You got most of what you wanted AND kept your promise.",
+        reactions: {
+          congress: "Override attempt fails 245-190 in the House. Negotiators return to the table.",
+          public: "Approval +10 among base, +4 independents.",
+          media: "Coverage frames it as 'principled leadership.'",
+          legal: "Veto stands. Clean bill passes within 3 weeks."
+        },
+        effects: { approval: 8, legislative: 6, legacy: 12, capital: 10 }
+      },
+      {
+        text: "Sign the bill, but issue a strong signing statement criticizing the provision and committing to repeal it.",
+        label: "Have It Both Ways",
+        cost: "HIGH political capital",
+        costClass: "high",
+        type: "bad",
+        outcome: "Almost everyone is unhappy. Your base feels you caved. The opposition feels you're being dishonest. The signing statement is widely mocked as 'a veto without the veto.' This becomes a defining moment — not in a good way.",
+        reactions: {
+          congress: "Opposition calls you a hypocrite. Your party calls you weak.",
+          public: "Approval -10. The clip of the signing statement goes viral negatively.",
+          media: "Late-night comedy routines mock the move for weeks.",
+          legal: "Signing statements have no legal force. The provision is law."
+        },
+        effects: { approval: -10, legislative: -4, legacy: -8, capital: -15 }
+      },
+      {
+        text: "Use a pocket veto: refuse to sign while Congress is on recess. The bill dies without an override attempt.",
+        label: "Avoiding the Spotlight",
+        cost: "LOW political capital",
+        costClass: "low",
+        type: "mixed",
+        outcome: "The bill dies, but you're criticized for being passive. Members of Congress in both parties feel disrespected — you didn't engage with them at all. Future bipartisan deals get harder to reach.",
+        reactions: {
+          congress: "Both party leaders furious. They worked hard on this bill.",
+          public: "Approval -2. Most Americans don't notice.",
+          media: "Limited coverage — pocket vetoes rarely make headlines.",
+          legal: "Pocket veto is constitutional but increasingly rare."
+        },
+        effects: { approval: -2, legislative: -8, legacy: 0, capital: -3 }
+      }
+    ]
+  },
+  {
+    badge: "MONTH SEVEN",
+    title: "A Supreme Court Vacancy",
+    text: "A Supreme Court Justice has announced retirement, giving you a chance to shape the Court for a generation. Justices serve for <strong>life</strong>. The Senate is closely divided. You have three potential nominees: a respected moderate judge with bipartisan support, a sharp ideological pick who excites your base, and a brilliant young law professor with limited courtroom experience but a powerful intellect.",
+    publicOpinion: {
+      labels: ["Want Moderate", "Want Strong Ideologue", "Want Diverse Pick", "No Opinion"],
+      values: [44, 24, 22, 10],
+      caption: "What kind of justice do voters want? (CNN, n=1,100)"
+    },
+    congress: [
+      { chamber: "Senate — confirm moderate", support: 75, oppose: 22, undecided: 3 },
+      { chamber: "Senate — confirm ideologue", support: 51, oppose: 49, undecided: 0 },
+      { chamber: "Senate — confirm professor", support: 38, oppose: 45, undecided: 17 }
+    ],
+    tools: {
+      available: [
+        "Nominate anyone meeting basic qualifications (no formal requirements!)",
+        "Withdraw a nomination if facing defeat",
+        "Lobby individual senators personally",
+        "Run public campaigns for/against the nominee"
+      ],
+      unavailable: [
+        "Force the Senate to hold a vote",
+        "Remove sitting justices (impeachment is Congress's power)",
+        "Set term limits (would require constitutional amendment)",
+        "Expand the Court (requires Congress to pass a law)"
+      ]
+    },
+    constitutional: "<span class='article'>ART II § 2</span>The President nominates Supreme Court justices 'by and with the Advice and Consent of the Senate.' Justices serve 'during good Behaviour' (life tenure). There are NO constitutional qualifications — no age, no law degree required.",
+    prompt: "Who do you nominate?",
+    options: [
+      {
+        text: "Nominate the respected moderate judge. The Court needs stability, and confirmation will be smooth.",
+        label: "Statesman Choice",
+        cost: "LOW political capital",
+        costClass: "low",
+        type: "good",
+        outcome: "The nominee sails through the Senate 75-25. Your base is disappointed you didn't pick a 'fighter,' but legal scholars across the spectrum praise the choice. The new Justice becomes one of the most influential jurists of the era.",
+        reactions: {
+          congress: "Bipartisan praise. Senate works smoothly for weeks.",
+          public: "Approval +6. Independents particularly impressed.",
+          media: "Editorial boards across the spectrum approve.",
+          legal: "Smooth confirmation. ABA rates nominee 'Well Qualified.'"
+        },
+        effects: { approval: 6, legislative: 10, legacy: 14, capital: 5 }
+      },
+      {
+        text: "Nominate the sharp ideological pick. Reshape the Court while you have the chance.",
+        label: "Base-Pleasing Pick",
+        cost: "HIGH political capital",
+        costClass: "high",
+        type: "mixed",
+        outcome: "A bitter, weeks-long confirmation battle ensues. Confirmed 51-49. The process leaves Washington more polarized than ever. Your base loves you. The other party vows revenge in future fights.",
+        reactions: {
+          congress: "Brutal. Both parties view this as a constitutional war.",
+          public: "Approval -4 overall. Base +15. Opposition voters energized.",
+          media: "Wall-to-wall coverage. Every hearing dissected.",
+          legal: "Confirmation hearings expose tactical media battles. ABA rating split."
+        },
+        effects: { approval: -4, legislative: -12, legacy: 6, capital: -20 }
+      },
+      {
+        text: "Nominate the young law professor. Brilliant minds deserve a shot, even if untested.",
+        label: "Wildcard Pick",
+        cost: "HIGH political capital",
+        costClass: "high",
+        type: "bad",
+        outcome: "The Senate Judiciary Committee tears into the nominee's lack of judicial experience. The nomination is withdrawn after three brutal weeks of hearings. You've burned political capital and look like you didn't do basic vetting.",
+        reactions: {
+          congress: "Even your own party's senators express reservations.",
+          public: "Approval -8. Coverage is brutal.",
+          media: "Daily segments on the nominee's lack of experience.",
+          legal: "ABA rates nominee 'Not Qualified.' Withdrawal follows."
+        },
+        effects: { approval: -8, legislative: -10, legacy: -10, capital: -25 }
+      }
+    ]
+  },
+  {
+    badge: "YEAR TWO",
+    title: "International Crisis",
+    text: "A long-standing U.S. ally has been attacked by a hostile neighbor. Civilians are dying. Allied leaders ask the U.S. to step in. Your Secretary of Defense wants to send troops. Your Secretary of State wants a diplomatic coalition. Polls show Americans are tired of foreign wars but support helping democratic allies. Congress is divided. You are <strong>Commander-in-Chief</strong>.",
+    publicOpinion: {
+      labels: ["Send Troops", "Coalition + Aid", "Diplomacy Only", "Stay Out"],
+      values: [18, 41, 22, 19],
+      caption: "How should the U.S. respond? (Pew, n=1,300)"
+    },
+    congress: [
+      { chamber: "House — authorize military force (AUMF)", support: 215, oppose: 205, undecided: 15, total: 435, target: 218 },
+      { chamber: "Senate — authorize military force", support: 48, oppose: 50, undecided: 2 }
+    ],
+    tools: {
+      available: [
+        "Order limited military action (60-90 days under War Powers Act)",
+        "Send weapons, intelligence, training to allies",
+        "Impose sanctions on the aggressor",
+        "Negotiate executive agreements with allies",
+        "Coordinate with NATO and UN partners"
+      ],
+      unavailable: [
+        "Declare war — only Congress can (Art I § 8)",
+        "Sustain combat operations past 60 days without authorization",
+        "Ratify treaties without 2/3 Senate vote",
+        "Use nuclear weapons without civilian command structure"
+      ]
+    },
+    constitutional: "<span class='article'>ART II § 2</span>The President is Commander-in-Chief, but only Congress can declare war (Art I § 8). The War Powers Resolution (1973) limits troop deployments to 60 days without congressional authorization.",
+    prompt: "How do you respond to the crisis?",
+    options: [
+      {
+        text: "Lead a coalition of allies: military aid, intelligence, weapons, sanctions — but no U.S. ground troops.",
+        label: "Coalition Strategy",
+        cost: "MEDIUM political capital",
+        costClass: "",
+        type: "good",
+        outcome: "The coalition holds. Sanctions cripple the aggressor's economy. The ally pushes back with U.S.-supplied weapons. No American lives lost. International respect for U.S. leadership grows.",
+        reactions: {
+          congress: "Bipartisan praise for measured approach. Funding passes easily.",
+          public: "Approval +12. Strong support for 'smart power.'",
+          media: "Praised as 'masterclass in coalition diplomacy.'",
+          legal: "Stays within War Powers Resolution limits. No constitutional issues."
+        },
+        effects: { approval: 12, legislative: 6, legacy: 16, capital: 10 }
+      },
+      {
+        text: "Send U.S. troops directly. Strength must be met with strength.",
+        label: "Force Projection",
+        cost: "HIGH political capital",
+        costClass: "high",
+        type: "bad",
+        outcome: "Intervention succeeds militarily but becomes a multi-year commitment. U.S. casualties mount. The war becomes deeply unpopular. Congress eventually invokes War Powers Resolution. Your remaining time is consumed by this conflict.",
+        reactions: {
+          congress: "Initial support fades within 6 months. Some call for withdrawal.",
+          public: "Initial bump fades. Approval -15 within a year.",
+          media: "Body counts become daily news. Coverage turns critical.",
+          legal: "Congress threatens to invoke War Powers Resolution to force withdrawal."
+        },
+        effects: { approval: -14, legislative: -12, legacy: -10, capital: -25 }
+      },
+      {
+        text: "Issue strong statements and humanitarian aid, but no military involvement.",
+        label: "Restraint",
+        cost: "LOW political capital",
+        costClass: "low",
+        type: "mixed",
+        outcome: "Praised by anti-war voices, but allies feel abandoned. NATO partners question U.S. reliability. Historians will debate whether this caused lasting damage to America's global leadership.",
+        reactions: {
+          congress: "Isolationists praise. Foreign policy hawks furious.",
+          public: "Approval +2. Most Americans not paying close attention.",
+          media: "Foreign press critical. Domestic press divided.",
+          legal: "No legal issues. No commitments made."
+        },
+        effects: { approval: 2, legislative: 2, legacy: -10, capital: 0 }
+      },
+      {
+        text: "Negotiate a long-term defense partnership executive agreement — without Senate ratification.",
+        label: "Diplomatic Maneuver",
+        cost: "MEDIUM political capital",
+        costClass: "",
+        type: "mixed",
+        outcome: "The agreement provides real security guarantees, but critics argue you bypassed the Senate's treaty-ratification role. A future president could simply cancel the agreement.",
+        reactions: {
+          congress: "Senate angry about being bypassed. Mixed reactions otherwise.",
+          public: "Approval +4. Most Americans don't follow treaty procedures.",
+          media: "Mixed: 'Effective diplomacy' vs 'Constitutional shortcut.'",
+          legal: "Executive agreements are legal but not as binding as treaties."
+        },
+        effects: { approval: 4, legislative: -6, legacy: 4, capital: -5 }
+      }
+    ]
+  },
+  {
+    badge: "YEAR THREE",
+    title: "Your Budget, Your Priorities",
+    text: "It's time to send your annual <strong>budget proposal</strong> to Congress. The federal deficit is growing. Your party wants more spending on healthcare and education. The opposition demands cuts and lower taxes. Economists warn the status quo is unsustainable. Whatever you propose sets the agenda for the next year of political fights.",
+    publicOpinion: {
+      labels: ["More Spending", "Cut Spending", "Balance Approach", "Don't Know"],
+      values: [29, 27, 31, 13],
+      caption: "What should the federal budget prioritize? (Pew, n=1,500)"
+    },
+    congress: [
+      { chamber: "House (pass budget — need 218)", support: 210, oppose: 215, undecided: 10, total: 435, target: 218 },
+      { chamber: "Senate (avoid filibuster — need 60)", support: 54, oppose: 44, undecided: 2 }
+    ],
+    tools: {
+      available: [
+        "Send any budget proposal you want to Congress",
+        "Use the State of the Union to set the agenda",
+        "Threaten to veto bills that don't match your priorities",
+        "Direct OMB to issue spending guidelines",
+        "Use reconciliation (Senate, simple majority) for certain items"
+      ],
+      unavailable: [
+        "Force Congress to adopt your budget",
+        "Spend money without congressional appropriation",
+        "Impound funds Congress has appropriated (banned since 1974)",
+        "Raise or cut taxes without Congress",
+        "Use reconciliation for policy (not just budget) changes"
+      ]
+    },
+    constitutional: "<span class='article'>ART I § 7</span>'All Bills for raising Revenue shall originate in the House of Representatives.' Congress holds the 'power of the purse.' The president proposes; Congress disposes. The Impoundment Control Act (1974) prevents withholding appropriated funds.",
+    prompt: "What's your budget proposal?",
+    options: [
+      {
+        text: "A balanced approach: modest investments in your priorities, paired with targeted cuts and small tax adjustments on top earners.",
+        label: "Fiscal Responsibility",
+        cost: "LOW political capital",
+        costClass: "low",
+        type: "good",
+        outcome: "Economists praise the 'mature' proposal. Your party grumbles about cuts, opposition grumbles about taxes, but Congress passes most of it. The deficit grows more slowly. You're seen as a serious leader.",
+        reactions: {
+          congress: "Moderates in both parties find things to like. Bill passes.",
+          public: "Approval +6 across most groups. Strongest with independents.",
+          media: "Editorial boards praise the 'grown-up' approach.",
+          legal: "Standard budget process. No legal issues."
+        },
+        effects: { approval: 6, legislative: 10, legacy: 12, capital: 8 }
+      },
+      {
+        text: "An ambitious 'investment' budget: massive spending on healthcare, education, infrastructure, funded by big taxes on corporations and the wealthy.",
+        label: "Transformational Vision",
+        cost: "HIGH political capital",
+        costClass: "high",
+        type: "mixed",
+        outcome: "Base is thrilled. Opposition launches a massive 'tax-and-spend' campaign. Congress passes only fragments via reconciliation. You've shifted the political conversation but achieved less than hoped.",
+        reactions: {
+          congress: "Opposition unified against it. Even some moderates in your party balk.",
+          public: "Approval +8 base, -10 independents. Net negative overall.",
+          media: "Months of coverage debating costs and benefits.",
+          legal: "Some provisions face Senate parliamentarian challenges under reconciliation rules."
+        },
+        effects: { approval: -4, legislative: -6, legacy: 8, capital: -15 }
+      },
+      {
+        text: "A 'small government' budget: major cuts including programs your party traditionally supports, in exchange for tax cuts.",
+        label: "Austerity Approach",
+        cost: "HIGH political capital",
+        costClass: "high",
+        type: "bad",
+        outcome: "Your own party is furious. Opposition is suspicious. Federal workers protest. The deficit shrinks, but the political cost is enormous. Many call it 'a betrayal.'",
+        reactions: {
+          congress: "Your own party leadership distances themselves publicly.",
+          public: "Approval -12. Major drop with affected groups.",
+          media: "Stories about cut programs dominate for weeks.",
+          legal: "Some cuts face legal challenges from beneficiaries."
+        },
+        effects: { approval: -10, legislative: -8, legacy: -4, capital: -20 }
+      },
+      {
+        text: "Send essentially the same budget as last year. Avoid the political fight.",
+        label: "Status Quo",
+        cost: "MEDIUM political capital",
+        costClass: "",
+        type: "bad",
+        outcome: "Commentators across the spectrum call this 'an abdication of leadership.' Your budget is dismissed as 'lazy.' Congress writes its own version. You've ceded the agenda-setting power.",
+        reactions: {
+          congress: "Both parties' leadership write their own budgets, ignoring yours.",
+          public: "Approval -6. Even your supporters say you're 'phoning it in.'",
+          media: "Coverage is dismissive: 'A budget that says nothing.'",
+          legal: "No issues, but the president loses agenda-setting power."
+        },
+        effects: { approval: -6, legislative: -14, legacy: -10, capital: -10 }
+      }
+    ]
+  },
+  {
+    badge: "YEAR FOUR - CRISIS",
+    title: "The Convergence",
+    text: "A massive cyberattack has crippled the electrical grid across multiple states. Hospitals run on generators. Millions are without power as a heat wave intensifies. Congress is in recess. Intelligence suggests the attack came from a hostile foreign power. FEMA needs immediate authority and funding. Some advisors urge declaring a <strong>national emergency</strong> and assuming broad executive powers. Others warn this concentrates dangerous power in the executive. The Supreme Court has struck down some emergency powers as overreach.",
+    publicOpinion: {
+      labels: ["Maximum Action Now", "Decisive + Oversight", "Cautious Action", "Wait for Congress"],
+      values: [22, 48, 18, 12],
+      caption: "How urgently should the president act? (Emergency Gallup poll, n=900)"
+    },
+    congress: [
+      { chamber: "House — recall from recess and authorize", support: 250, oppose: 165, undecided: 20, total: 435, target: 218 },
+      { chamber: "Senate — recall from recess and authorize", support: 62, oppose: 35, undecided: 3 }
+    ],
+    tools: {
+      available: [
+        "Declare a national emergency (Stafford Act, National Emergencies Act)",
+        "Activate FEMA and federal disaster response",
+        "Federalize National Guard via governor requests",
+        "Use Defense Production Act for industrial response",
+        "Issue emergency executive orders",
+        "Recall Congress from recess to authorize action"
+      ],
+      unavailable: [
+        "Suspend habeas corpus (only Congress per Art I § 9)",
+        "Censor news media (1st Amendment)",
+        "Suspend elections (state-controlled, no federal authority)",
+        "Permanently expand executive power (sunset clauses required)",
+        "Bypass Posse Comitatus (no domestic military without exceptions)"
+      ]
+    },
+    constitutional: "<span class='article'>ART II § 1</span><span class='article'>NEA 1976</span>The National Emergencies Act (1976) allows the president to declare emergencies but requires reporting to Congress every 6 months. <em>Youngstown Sheet & Tube v. Sawyer</em> (1952) established that even in emergencies, the president cannot exceed delegated authority.",
+    prompt: "This is your defining moment. What do you do?",
+    options: [
+      {
+        text: "Declare a national emergency. Activate FEMA, federalize National Guard via governors, redirect federal funds. Commit to congressional oversight within 30 days.",
+        label: "Decisive Leadership",
+        cost: "MEDIUM political capital",
+        costClass: "",
+        type: "good",
+        outcome: "Power restored to most areas within two weeks. Lives saved. Congress returns and approves your emergency funding retroactively. You've shown what executive emergency powers are FOR — fast action followed by checks and balances. Historians will study this moment.",
+        reactions: {
+          congress: "Bipartisan praise. Emergency authorization passes 380-50.",
+          public: "Approval surge: +18. 'Rally around the flag' effect.",
+          media: "Wall-to-wall coverage of effective response. Talk of historic leadership.",
+          legal: "No legal challenges. Sunset clauses ensure temporary nature."
+        },
+        effects: { approval: 18, legislative: 12, legacy: 22, capital: 15 }
+      },
+      {
+        text: "Wait for Congress to return from recess. Use only existing, clearly-authorized executive actions in the meantime.",
+        label: "Constitutional Patience",
+        cost: "LOW political capital",
+        costClass: "low",
+        type: "bad",
+        outcome: "People die during the delay. The death toll becomes a political nightmare. Critics call you 'paralyzed.' While you respected the limits of executive power, the public expected leadership. Defenders argue you preserved democracy. Critics argue you let people die for process.",
+        reactions: {
+          congress: "Many even in your own party publicly question the delay.",
+          public: "Approval -18. Devastating coverage of deaths.",
+          media: "24/7 coverage of preventable deaths. Pundits demand resignation.",
+          legal: "No legal issues, but defining moment of your presidency for wrong reasons."
+        },
+        effects: { approval: -18, legislative: 4, legacy: -10, capital: -5 }
+      },
+      {
+        text: "Declare sweeping national emergency including authority to censor 'panic-inducing' news, restrict interstate travel, and bypass congressional oversight.",
+        label: "Unilateral Power Grab",
+        cost: "HIGH political capital",
+        costClass: "high",
+        type: "bad",
+        outcome: "Crisis contained, but Supreme Court strikes down censorship and oversight-bypass provisions. Civil liberties groups across the spectrum are outraged. You're remembered not for solving the crisis, but for using it to expand presidential power. Articles of impeachment are filed.",
+        reactions: {
+          congress: "Articles of impeachment introduced. Even your party distances itself.",
+          public: "Approval -25. Civil liberties become the defining issue.",
+          media: "Comparisons to authoritarian regimes dominate coverage.",
+          legal: "Supreme Court rules emergency powers unconstitutional (9-0)."
+        },
+        effects: { approval: -25, legislative: -20, legacy: -30, capital: -40 }
+      },
+      {
+        text: "Use narrower emergency powers focused on infrastructure restoration. Don't deploy military domestically. Coordinate primarily with state governors.",
+        label: "Federalism Approach",
+        cost: "MEDIUM political capital",
+        costClass: "",
+        type: "good",
+        outcome: "Recovery is slightly slower, but the response is praised as a model of cooperative federalism. State governors of both parties cooperate. Civil liberties groups reassured. Emergency powers need not mean centralized power. A strong constitutional precedent set.",
+        reactions: {
+          congress: "Praise from both parties for respecting federalism.",
+          public: "Approval +12. Particularly strong with independents.",
+          media: "Praised as 'a constitutional approach to crisis.'",
+          legal: "No legal challenges. Sets positive precedent for future emergencies."
+        },
+        effects: { approval: 12, legislative: 14, legacy: 18, capital: 12 }
+      }
+    ]
+  }
+];
+
+// ===== GAME STATE =====
+let state = {
+  approval: 50,
+  legislative: 50,
+  legacy: 50,
+  capital: 50,
+  currentScenario: 0,
+  presidentName: "",
+  difficulty: "easy",
+  history: [],
+  approvalHistory: [50],
+  decisionTypes: { good: 0, mixed: 0, bad: 0 }
+};
+
+let charts = {
+  publicChart: null,
+  timelineChart: null,
+  finalTimelineChart: null,
+  finalPieChart: null
+};
+
+function setDifficulty(diff) {
+  state.difficulty = diff;
+  document.querySelectorAll(".diff-btn").forEach(b => b.classList.remove("active"));
+  document.querySelector(`[data-diff="${diff}"]`).classList.add("active");
+}
+
+function applyDifficulty() {
+  if (state.difficulty === "easy") {
+    state.approval = 65; state.legislative = 65; state.legacy = 50; state.capital = 70;
+  } else if (state.difficulty === "medium") {
+    state.approval = 50; state.legislative = 50; state.legacy = 50; state.capital = 50;
+  } else {
+    state.approval = 40; state.legislative = 35; state.legacy = 50; state.capital = 30;
+  }
+  state.approvalHistory = [state.approval];
+}
+
+function startGame() {
+  const nameInput = document.getElementById("presName");
+  const name = nameInput.value.trim();
+  if (!name) {
+    nameInput.style.borderColor = "#b83a3a";
+    nameInput.focus();
+    return;
+  }
+  state.presidentName = name;
+  applyDifficulty();
+  document.getElementById("displayName").textContent = name;
+  document.getElementById("introScreen").style.display = "none";
+  document.getElementById("gameScreen").style.display = "block";
+  loadScenario();
+}
+
+function loadScenario() {
+  const sc = scenarios[state.currentScenario];
+  document.getElementById("scenarioCounter").textContent = `SCENARIO ${state.currentScenario + 1} OF ${scenarios.length}`;
+  document.getElementById("scenarioBadge").textContent = sc.badge;
+  document.getElementById("scenarioTitle").textContent = sc.title;
+  document.getElementById("scenarioText").innerHTML = sc.text;
+  document.getElementById("questionPrompt").textContent = sc.prompt;
+  document.getElementById("constitutionalText").innerHTML = sc.constitutional;
+  
+  // Build tools lists
+  const avail = document.getElementById("toolsAvailable");
+  avail.innerHTML = "";
+  sc.tools.available.forEach(t => {
+    const li = document.createElement("li");
+    li.textContent = t;
+    avail.appendChild(li);
+  });
+  const unavail = document.getElementById("toolsUnavailable");
+  unavail.innerHTML = "";
+  sc.tools.unavailable.forEach(t => {
+    const li = document.createElement("li");
+    li.textContent = t;
+    unavail.appendChild(li);
+  });
+  
+  // Build options
+  const container = document.getElementById("optionsContainer");
+  container.innerHTML = "";
+  const letters = ["A", "B", "C", "D"];
+  sc.options.forEach((opt, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "option";
+    btn.innerHTML = `
+      <span class="opt-letter">${letters[idx]}</span>
+      <div class="opt-content">
+        ${opt.text}
+        <div class="opt-cost ${opt.costClass}">${opt.cost}</div>
+      </div>
+    `;
+    btn.onclick = () => selectOption(idx);
+    container.appendChild(btn);
+  });
+  
+  updateStatBars();
+  
+  // Render charts AFTER DOM updates
+  setTimeout(() => {
+    renderPublicChart(sc);
+    renderCongressBreakdown(sc);
+    document.getElementById("publicCaption").textContent = sc.publicOpinion.caption;
+  }, 50);
+  
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderPublicChart(sc) {
+  if (charts.publicChart) charts.publicChart.destroy();
+  const ctx = document.getElementById("publicChart");
+  if (!ctx) return;
+  charts.publicChart = new Chart(ctx, {
+    type: "doughnut",
+    data: {
+      labels: sc.publicOpinion.labels,
+      datasets: [{
+        data: sc.publicOpinion.values,
+        backgroundColor: ["#2e5c8a", "#b83a3a", "#d4a042", "#999"],
+        borderColor: "#fff",
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: "right",
+          labels: {
+            font: { size: 11, family: "Georgia" },
+            padding: 8,
+            boxWidth: 14
+          }
+        },
+        tooltip: {
+          callbacks: {
+            label: function(ctx) {
+              return ctx.label + ": " + ctx.parsed + "%";
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+function renderCongressBreakdown(sc) {
+  const container = document.getElementById("congressBreakdown");
+  container.innerHTML = "";
+  sc.congress.forEach(c => {
+    const total = c.total || (c.support + c.oppose + c.undecided);
+    const target = c.target || Math.ceil(total * 0.5);
+    const supportPct = (c.support / total) * 100;
+    const opposePct = (c.oppose / total) * 100;
+    const undecidedPct = (c.undecided / total) * 100;
+    const thresholdPct = (target / total) * 100;
+    
+    const row = document.createElement("div");
+    row.className = "congress-row";
+    row.innerHTML = `
+      <div class="congress-label">
+        <span>${c.chamber}</span>
+        <span>${c.support} support / ${c.oppose} oppose / ${c.undecided} undecided</span>
+      </div>
+      <div class="congress-bar">
+        <div class="cb-support" style="width: ${supportPct}%;" title="Support">${supportPct >= 8 ? c.support : ""}</div>
+        <div class="cb-undecided" style="width: ${undecidedPct}%;" title="Undecided">${undecidedPct >= 8 ? c.undecided : ""}</div>
+        <div class="cb-oppose" style="width: ${opposePct}%;" title="Oppose">${opposePct >= 8 ? c.oppose : ""}</div>
+        <div class="cb-threshold" style="left: ${thresholdPct}%;"></div>
+      </div>
+    `;
+    container.appendChild(row);
+  });
+}
+
+function clamp(n) { return Math.max(0, Math.min(100, n)); }
+
+function selectOption(idx) {
+  const sc = scenarios[state.currentScenario];
+  const choice = sc.options[idx];
+  
+  // Apply effects
+  state.approval = clamp(state.approval + choice.effects.approval);
+  state.legislative = clamp(state.legislative + choice.effects.legislative);
+  state.legacy = clamp(state.legacy + choice.effects.legacy);
+  state.capital = clamp(state.capital + choice.effects.capital);
+  
+  // Track decision type
+  state.decisionTypes[choice.type]++;
+  state.approvalHistory.push(state.approval);
+  
+  // Record history
+  state.history.push({
+    scenario: sc.title,
+    choice: choice.text,
+    label: choice.label,
+    type: choice.type,
+    outcome: choice.outcome,
+    effects: choice.effects
+  });
+  
+  // Show outcome screen
+  document.getElementById("gameScreen").style.display = "none";
+  document.getElementById("outcomeScreen").style.display = "block";
+  
+  const outBox = document.getElementById("outcomeBox");
+  outBox.className = "outcome-box " + choice.type;
+  document.getElementById("outcomeLabel").textContent = "OUTCOME: " + choice.label.toUpperCase();
+  document.getElementById("outcomeTitle").textContent = choice.label;
+  document.getElementById("outcomeText").textContent = choice.outcome;
+  
+  // Render reaction cards
+  const reactions = document.getElementById("outcomeReactions");
+  reactions.innerHTML = `
+    <div class="reaction congress">
+      <strong>🏛️ Congressional Reaction</strong>
+      ${choice.reactions.congress}
+    </div>
+    <div class="reaction public">
+      <strong>👥 Public Reaction</strong>
+      ${choice.reactions.public}
+    </div>
+    <div class="reaction media">
+      <strong>📺 Media Coverage</strong>
+      ${choice.reactions.media}
+    </div>
+    <div class="reaction legal">
+      <strong>⚖ Legal & Constitutional</strong>
+      ${choice.reactions.legal}
+    </div>
+  `;
+  
+  // Render stat changes
+  const changes = document.getElementById("statChanges");
+  changes.innerHTML = "";
+  const statLabels = [
+    { key: "approval", label: "Approval" },
+    { key: "legislative", label: "Legislative" },
+    { key: "legacy", label: "Legacy" },
+    { key: "capital", label: "Pol. Capital" }
+  ];
+  statLabels.forEach(s => {
+    const val = choice.effects[s.key];
+    const sign = val > 0 ? "+" : "";
+    const cls = val > 0 ? "positive" : val < 0 ? "negative" : "neutral";
+    const div = document.createElement("div");
+    div.className = "stat-change";
+    div.innerHTML = `<div class="label">${s.label}</div><div class="change ${cls}">${sign}${val}</div>`;
+    changes.appendChild(div);
+  });
+  
+  // Render timeline chart
+  setTimeout(() => renderTimelineChart(), 50);
+  
+  // Last scenario? Change button text
+  if (state.currentScenario === scenarios.length - 1) {
+    document.getElementById("nextBtn").textContent = "View Your Presidential Legacy →";
+  }
+  
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderTimelineChart() {
+  if (charts.timelineChart) charts.timelineChart.destroy();
+  const ctx = document.getElementById("timelineChart");
+  if (!ctx) return;
+  
+  const labels = ["Inauguration"];
+  for (let i = 1; i < state.approvalHistory.length; i++) {
+    labels.push(scenarios[i-1].badge);
+  }
+  
+  charts.timelineChart = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: labels,
+      datasets: [{
+        label: "Approval Rating",
+        data: state.approvalHistory,
+        borderColor: "#2e7a3e",
+        backgroundColor: "rgba(46,122,62,0.15)",
+        fill: true,
+        tension: 0.3,
+        pointRadius: 5,
+        pointBackgroundColor: "#2e7a3e"
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        y: {
+          min: 0,
+          max: 100,
+          ticks: { callback: v => v + "%", font: { family: "Georgia", size: 10 } }
+        },
+        x: {
+          ticks: { font: { family: "Georgia", size: 10 } }
+        }
+      }
+    }
+  });
+}
+
+function nextScenario() {
+  state.currentScenario++;
+  document.getElementById("outcomeScreen").style.display = "none";
+  
+  if (state.currentScenario >= scenarios.length) {
+    showFinalReport();
+  } else {
+    document.getElementById("gameScreen").style.display = "block";
+    loadScenario();
+  }
+}
+
+function updateStatBars() {
+  ["approval", "legislative", "legacy", "capital"].forEach(key => {
+    const val = state[key];
+    document.getElementById(key + "Val").textContent = key === "capital" ? val : val + "%";
+    document.getElementById(key + "Bar").style.width = val + "%";
+  });
+}
+
+function calculateGrade() {
+  const avg = (state.approval + state.legislative + state.legacy + state.capital) / 4;
+  if (avg >= 85) return { letter: "A+", title: "A Transformational Presidency", desc: "You'll be remembered as one of the great American presidents. Historians will study your leadership, decisions, and statesmanship for generations." };
+  if (avg >= 75) return { letter: "A", title: "A Successful Presidency", desc: "You navigated crises, built coalitions, and left the country stronger than you found it. A legacy any leader would be proud of." };
+  if (avg >= 65) return { letter: "B", title: "A Solid Presidency", desc: "You made some great decisions and some mistakes, but on balance served the country well. A respectable legacy." };
+  if (avg >= 55) return { letter: "C", title: "A Mixed Legacy", desc: "Your presidency had real achievements but also significant failures. History will debate your legacy for years." };
+  if (avg >= 45) return { letter: "C-", title: "A Forgettable Presidency", desc: "You served four years but didn't leave much of a mark. Future generations may struggle to remember what you actually did." };
+  if (avg >= 35) return { letter: "D", title: "A Struggling Presidency", desc: "Crises overwhelmed your administration. You made attempts but couldn't seem to find your footing. A cautionary tale." };
+  return { letter: "F", title: "A Failed Presidency", desc: "Your decisions led to political, constitutional, or international disaster. Historians will study your presidency as an example of what NOT to do." };
+}
+
+function showFinalReport() {
+  document.getElementById("finalReport").style.display = "block";
+  document.getElementById("finalRank").textContent = `President ${state.presidentName}`;
+  
+  const grade = calculateGrade();
+  document.getElementById("finalGradeLetter").textContent = grade.letter;
+  document.getElementById("finalGradeTitle").textContent = grade.title;
+  document.getElementById("finalGradeDesc").textContent = grade.desc;
+  
+  document.getElementById("finalApproval").textContent = state.approval + "%";
+  document.getElementById("finalLegislative").textContent = state.legislative + "%";
+  document.getElementById("finalLegacy").textContent = state.legacy + "%";
+  document.getElementById("finalCapital").textContent = state.capital;
+  
+  // Render final charts
+  setTimeout(() => {
+    renderFinalTimelineChart();
+    renderFinalPieChart();
+  }, 50);
+  
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderFinalTimelineChart() {
+  if (charts.finalTimelineChart) charts.finalTimelineChart.destroy();
+  const ctx = document.getElementById("finalTimelineChart");
+  if (!ctx) return;
+  
+  const labels = ["Day One"];
+  for (let i = 1; i < state.approvalHistory.length; i++) {
+    labels.push(scenarios[i-1].badge);
+  }
+  
+  charts.finalTimelineChart = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: labels,
+      datasets: [{
+        label: "Approval",
+        data: state.approvalHistory,
+        borderColor: "#2e7a3e",
+        backgroundColor: "rgba(46,122,62,0.2)",
+        fill: true,
+        tension: 0.3,
+        pointRadius: 5
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { min: 0, max: 100, ticks: { callback: v => v + "%", font: { family: "Georgia", size: 10 } } },
+        x: { ticks: { font: { family: "Georgia", size: 9 }, maxRotation: 45, minRotation: 45 } }
+      }
+    }
+  });
+}
+
+function renderFinalPieChart() {
+  if (charts.finalPieChart) charts.finalPieChart.destroy();
+  const ctx = document.getElementById("finalPieChart");
+  if (!ctx) return;
+  
+  charts.finalPieChart = new Chart(ctx, {
+    type: "pie",
+    data: {
+      labels: ["Strong Decisions", "Mixed Decisions", "Poor Decisions"],
+      datasets: [{
+        data: [state.decisionTypes.good, state.decisionTypes.mixed, state.decisionTypes.bad],
+        backgroundColor: ["#2e7a3e", "#d4a042", "#b83a3a"],
+        borderColor: "#fff",
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: "bottom",
+          labels: { font: { size: 11, family: "Georgia" }, padding: 10 }
+        }
+      }
+    }
+  });
+}
+
+function generateSummary() {
+  const answers = ["q1","q2","q3","q4","q5","q6"].map(id => document.getElementById(id).value.trim());
+  if (answers.some(a => !a)) {
+    alert("Please answer all 6 reflection questions before generating your report.");
+    return;
+  }
+  
+  const grade = calculateGrade();
+  
+  let summary = "=".repeat(60) + "\n";
+  summary += "  PRESIDENTIAL LEGACY REPORT\n";
+  summary += "  President " + state.presidentName + "\n";
+  summary += "  Starting Conditions: " + state.difficulty.toUpperCase() + "\n";
+  summary += "=".repeat(60) + "\n\n";
+  
+  summary += "FINAL GRADE: " + grade.letter + " — " + grade.title + "\n";
+  summary += "Legacy Description: " + grade.desc + "\n\n";
+  
+  summary += "FINAL STATS\n";
+  summary += "  Approval Rating:     " + state.approval + "%\n";
+  summary += "  Legislative Success: " + state.legislative + "%\n";
+  summary += "  Legacy Score:        " + state.legacy + "%\n";
+  summary += "  Political Capital:   " + state.capital + "\n";
+  summary += "  Overall Average:     " + Math.round((state.approval + state.legislative + state.legacy + state.capital)/4) + "%\n\n";
+  
+  summary += "DECISION QUALITY\n";
+  summary += "  Strong decisions: " + state.decisionTypes.good + "\n";
+  summary += "  Mixed decisions:  " + state.decisionTypes.mixed + "\n";
+  summary += "  Poor decisions:   " + state.decisionTypes.bad + "\n\n";
+  
+  summary += "APPROVAL TIMELINE\n  ";
+  summary += state.approvalHistory.map(v => v + "%").join(" → ") + "\n\n";
+  
+  summary += "-".repeat(60) + "\n";
+  summary += "DECISION HISTORY\n";
+  summary += "-".repeat(60) + "\n\n";
+  
+  state.history.forEach((h, i) => {
+    summary += "Scenario " + (i+1) + ": " + h.scenario + "\n";
+    summary += "  Choice (" + h.type.toUpperCase() + "): " + h.label + "\n";
+    summary += "  Action: " + h.choice + "\n";
+    summary += "  Effects: Approval " + (h.effects.approval >= 0 ? "+" : "") + h.effects.approval + 
+               " | Legislative " + (h.effects.legislative >= 0 ? "+" : "") + h.effects.legislative + 
+               " | Legacy " + (h.effects.legacy >= 0 ? "+" : "") + h.effects.legacy + 
+               " | Capital " + (h.effects.capital >= 0 ? "+" : "") + h.effects.capital + "\n\n";
+  });
+  
+  summary += "-".repeat(60) + "\n";
+  summary += "REFLECTION RESPONSES\n";
+  summary += "-".repeat(60) + "\n\n";
+  
+  const questions = [
+    "Most useful presidential power",
+    "Popular vs. right decision",
+    "How polling/whip counts affected decisions",
+    "How checks on power affected strategy",
+    "Does the president have the right amount of power?",
+    "Decision you would replay"
+  ];
+  
+  questions.forEach((q, i) => {
+    summary += (i+1) + ". " + q + ":\n" + answers[i] + "\n\n";
+  });
+  
+  summary += "=".repeat(60) + "\n";
+  summary += "End of Report — Submitted by President " + state.presidentName + "\n";
+  summary += "=".repeat(60);
+  
+  document.getElementById("summaryText").textContent = summary;
+  document.getElementById("summaryOutput").style.display = "block";
+  document.getElementById("summaryOutput").scrollIntoView({ behavior: "smooth" });
+}
+
+function copySummary() {
+  const text = document.getElementById("summaryText").textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector(".copy-btn");
+    const orig = btn.textContent;
+    btn.textContent = "✓ Copied!";
+    btn.style.background = "#5fb874";
+    btn.style.color = "#fff";
+    setTimeout(() => {
+      btn.textContent = orig;
+      btn.style.background = "";
+      btn.style.color = "";
+    }, 2000);
+  }).catch(() => {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    alert("Copied to clipboard!");
+  });
+}
+
+document.getElementById("presName").addEventListener("keypress", function(e) {
+  if (e.key === "Enter") startGame();
+});
+</script>
+</body>
+</html>
